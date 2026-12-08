@@ -72,6 +72,10 @@ tests/
 - HTML routes (`page`, `stats`) detect Akamai bot-protection pages. When blocked, they retry once with `curl_cffi`
   impersonating a Firefox TLS fingerprint. The impersonation target should stay consistent with the User-Agent in
   `PageHeaders` (`config.py`).
+- Requests to the same host are spaced out by `_wait_for_request_slot` in `api_helper.py`: by default 2 seconds apart
+  for HTML hosts (`page_request_interval_seconds`) and not at all for the JSON APIs (`api_request_interval_seconds`).
+  It applies to every request, including redirects, session warm-up and the `curl_cffi` retry. `tests/conftest.py`
+  turns it off for tests.
 - Any non-200 status raises `CricinfoAPIException`, or its subclasses `CricinfoRateLimitedException` for 429 and
   `CricinfoBlockedException` for 403 or a bot-protection page (see `exception_for_status` in `exceptions.py`).
   The FastAPI app turns any of them into a JSON response with that status code. Don't add new ways round bot

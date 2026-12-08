@@ -9,7 +9,7 @@ from pycricinfo.player_stats_pages import _parse_career_summary_rows
 from pycricinfo.types.match_types import MatchTypeNames
 
 # ---------------------------------------------------------------------------
-# Stats-page parser tests (stats.espncricinfo.com format)
+# Stats-page parser tests (stats.cricinfo.com format)
 # ---------------------------------------------------------------------------
 
 

@@ -76,6 +76,10 @@ class Settings(BaseSettings):
     api_response_output_folder: str = "responses"
     port: int = 8000
 
+    # Minimum gap between the start of one request and the next to the same host, within this process
+    page_request_interval_seconds: float = 2.0
+    api_request_interval_seconds: float = 0.0
+
     # TODO: Combine with MatchTypeNames enum
     # 11, 12 and 13 have different meanings in API "match_class" and the records/StatsGuru section
     match_classes: dict[int, str] = {

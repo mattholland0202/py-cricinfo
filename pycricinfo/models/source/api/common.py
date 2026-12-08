@@ -91,7 +91,7 @@ class RefMixin(CCBaseModel):
     ref: HttpUrl | None = Field(
         default=None,
         validation_alias=AliasChoices("ref", "$ref", "href"),
-        description="The url to the entity, which is usually a link to ESPN's CDN",
+        description="The url to the entity, which is usually a link to a CDN",
     )
 
 

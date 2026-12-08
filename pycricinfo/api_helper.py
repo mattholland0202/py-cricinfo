@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import time
 import uuid
 from collections.abc import AsyncGenerator, Mapping
 from contextlib import asynccontextmanager
@@ -26,6 +27,9 @@ logger = logging.getLogger("cricinfo")
 
 _REDIRECT_STATUSES = (301, 302, 303, 307, 308)
 _MAX_REDIRECTS = 10
+
+# The earliest monotonic time at which the next request to each host may start
+_next_request_times: dict[str, float] = {}
 
 _COMMON_BROWSER_HEADERS = {
     "DNT": "1",
@@ -445,6 +449,7 @@ async def _retry_with_browser_tls(full_route: str, referer: str, origin: str) ->
 
         return response.text
 
+    await _wait_for_request_slot(urlparse(full_route).hostname)
     return await asyncio.to_thread(_do_request)
 
 
@@ -481,7 +486,7 @@ async def _warm_page_session(session: aiohttp.ClientSession) -> None:
     session : aiohttp.ClientSession
         The session to warm before making page requests.
     """
-    warmup_url = "https://www.espncricinfo.com/"
+    warmup_url = get_settings().cricinfo_base_route
     warmup_headers = {
         "Referer": warmup_url,
         "Upgrade-Insecure-Requests": "1",
@@ -526,6 +531,7 @@ async def _get_following_redirects(
     """
     history = []
     for _ in range(_MAX_REDIRECTS + 1):
+        await _wait_for_request_slot(url.host)
         response = await session.get(url, headers=headers, allow_redirects=False)
         location = response.headers.get("Location")
         if response.status not in _REDIRECT_STATUSES or not location:
@@ -537,6 +543,54 @@ async def _get_following_redirects(
         logger.debug("Following %s redirect to: %s", response.status, url)
 
     raise aiohttp.TooManyRedirects(history[0].request_info, tuple(history))
+
+
+def _request_interval_seconds(host: str) -> float:
+    """
+    Get the minimum gap between requests to a host, which depends on whether it serves the JSON APIs or HTML pages.
+
+    Parameters
+    ----------
+    host : str
+        The host the request is made to
+
+    Returns
+    -------
+    float
+        The minimum number of seconds between the start of one request to the host and the next
+    """
+    settings = get_settings()
+    api_hosts = {urlparse(settings.core_base_route_v2).hostname, urlparse(settings.site_base_route_v2).hostname}
+    if host in api_hosts:
+        return settings.api_request_interval_seconds
+    return settings.page_request_interval_seconds
+
+
+async def _wait_for_request_slot(host: str | None) -> None:
+    """
+    Wait until a request to the host may start, so requests to the same host are spaced out.
+
+    Each caller reserves the next free slot before sleeping, so concurrent requests to a host queue up behind each
+    other instead of all starting once the gap has passed. The gap applies within this process only.
+
+    Parameters
+    ----------
+    host : str | None
+        The host the request is made to. No wait is made if it is None
+    """
+    if host is None:
+        return
+
+    interval = _request_interval_seconds(host)
+    if interval <= 0:
+        return
+
+    now = time.monotonic()
+    slot = max(now, _next_request_times.get(host, now))
+    _next_request_times[host] = slot + interval
+    if slot > now:
+        logger.debug("Waiting %.1fs before requesting from %s", slot - now, host)
+        await asyncio.sleep(slot - now)
 
 
 def _output_response_to_file(response: str, route: str, sub_folder: str | None, file_extension: str) -> None:
