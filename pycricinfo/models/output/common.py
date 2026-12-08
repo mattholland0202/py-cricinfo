@@ -1,6 +1,7 @@
 """Shared helpers for printing output models as tables."""
 
 import re
+from collections.abc import Sequence
 
 from prettytable import PrettyTable
 
@@ -11,13 +12,13 @@ SNAKE_CASE_REGEX = re.compile(r"(?<!^)(?=[A-Z])")
 class HeaderlessTableMixin:
     """Mixin which prints rows of text as a table with no header."""
 
-    def print_headerless_table(self, rows: list[tuple[str, bool]]) -> None:
+    def print_headerless_table(self, rows: Sequence[tuple[str | None, bool]]) -> None:
         """
         Print a PrettyTable with no header, with rows matching the supplied data.
 
         Parameters
         ----------
-        rows : list[tuple[str, bool]]
+        rows : Sequence[tuple[str | None, bool]]
             The rows of data to print. Each tuple contains the data to print,
             and whether to include a divider after the row (True) or not (False).
         """

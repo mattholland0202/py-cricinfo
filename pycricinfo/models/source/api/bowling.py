@@ -1,5 +1,7 @@
 """Models for a Player's bowling innings."""
 
+from collections.abc import Iterable
+
 from pydantic import AliasChoices, BaseModel, Field, model_validator
 
 from pycricinfo.models.source.api.common import CCBaseModel
@@ -94,16 +96,18 @@ class BowlingDetails(CCBaseModel):
 
     @staticmethod
     def _generate_pitch_map(
-        pitch_map_length_fields: list[str], pitch_map_line_fields: list[str], raw_pitch_map_data: list[list[list[int]]]
+        pitch_map_length_fields: Iterable[str],
+        pitch_map_line_fields: Iterable[str],
+        raw_pitch_map_data: list[list[list[int]]],
     ) -> PitchMapLengths:
         """
         Zip the names of each bowling length and line together with the raw pitch map data.
 
         Parameters
         ----------
-        pitch_map_length_fields : list[str]
+        pitch_map_length_fields : Iterable[str]
             The names of each length for pitch map data, in order
-        pitch_map_line_fields : list[str]
+        pitch_map_line_fields : Iterable[str]
             The names of each line for pitch map data, in order
         raw_pitch_map_data : list[list[list[int]]]
             The raw data to enrich for this pitch map

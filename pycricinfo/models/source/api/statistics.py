@@ -157,7 +157,7 @@ class StatsCategoryContainer(ABC, BaseModel):
 
     @computed_field
     @property
-    def first_category(self) -> StatsCategory:
+    def first_category(self) -> StatsCategory | None:
         """The first category in this container."""
         return next(iter(self.categories), None)
 
@@ -175,7 +175,8 @@ class StatsCategoryContainer(ABC, BaseModel):
         int | str | float | None
             The value of the matching stat, if found, otherwise None
         """
-        return self.first_category and self.first_category.get_stat(name)
+        first_category = self.first_category
+        return first_category.get_stat(name) if first_category else None
 
 
 class PlayerStatisticsCategoryContainer(StatsCategoryContainer):
@@ -214,10 +215,10 @@ class PlayerStatisticsCategoryContainer(StatsCategoryContainer):
             return super().find(name)
 
         if split[0] == ("batting"):
-            return self.batting and getattr(self.batting, split[1])
+            return getattr(self.batting, split[1]) if self.batting else None
 
         if split[0] == ("bowling"):
-            return self.bowling and getattr(self.bowling, split[1])
+            return getattr(self.bowling, split[1]) if self.bowling else None
         return None
 
 

@@ -60,7 +60,7 @@ async def get_match_results_in_series(series_id: int | str) -> list[MatchResult]
 
         match_link = match.select_one(".match-no a")
         if match_link:
-            href = match_link.get("href", "")
+            href = str(match_link.get("href", ""))
             scorecard_match = re.search(r"/scorecard/(\d+)/", href)
             if scorecard_match:
                 match_result_data["id"] = scorecard_match.group(1)

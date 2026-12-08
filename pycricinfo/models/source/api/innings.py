@@ -14,12 +14,12 @@ from pycricinfo.models.source.api.statistics import (
 )
 
 
-class BaseInningsDetails(CCBaseModel, ABC):
+class BaseInningsDetails[S: StatsCategoryContainer | None](CCBaseModel, ABC):
     """Abstract base class for common fields between a Team's Innings and individual Player innings."""
 
     period: int = Field(description="Which period of the match this Innings is")
-    statistics: StatsCategoryContainer = Field(
-        description="The stats category container for this innings. Expected to be overridden by Player or Team stats"
+    statistics: S = Field(
+        description="The stats category container for this innings, specific to a Player or Team innings"
     )
 
     def find(self, name: str) -> int | str | float | None:
@@ -37,14 +37,13 @@ class BaseInningsDetails(CCBaseModel, ABC):
         int | str | float | None
             The value of the matching stat, if found, otherwise None
         """
-        return self.statistics.find(name)
+        return self.statistics.find(name) if self.statistics else None
 
 
-class PlayerInningsDetails(BaseInningsDetails):
+class PlayerInningsDetails(BaseInningsDetails[PlayerStatisticsCategoryContainer]):
     """A Player's innings in a match, covering both their batting and bowling."""
 
     media_id: int = Field(description="A media ID for this innings")
-    statistics: PlayerStatisticsCategoryContainer
 
     @computed_field
     @property
@@ -147,7 +146,7 @@ class FallOfWicket(PartnershipFallOfWicketCommon):
     athlete: Athlete
 
 
-class TeamInningsDetails(BaseInningsDetails):
+class TeamInningsDetails(BaseInningsDetails[TeamStatisticsCategory | None]):
     """A Team's innings in a match."""
 
     wickets: int
@@ -159,7 +158,6 @@ class TeamInningsDetails(BaseInningsDetails):
     description: str
     target: int
     follow_on: int
-    statistics: TeamStatisticsCategory | None
     partnerships: list[Partnership] | None = None
     fall_of_wicket: list[FallOfWicket] | None = Field(
         default=None, validation_alias=AliasChoices("fall_of_wicket", "fow")

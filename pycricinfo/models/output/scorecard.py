@@ -83,16 +83,18 @@ class CricinfoScorecard(Scorecard):
 
             team, team_innings = response
             innings.append(
-                CricinfoInnings(
-                    number=i,
-                    team=team,
-                    batting_team_name=team.display_name,
-                    batting_score=team_innings.runs,
-                    wickets=team_innings.wickets,
-                    overs=team_innings.overs,
-                    innings=team_innings,
-                    declared=team_innings.declared,
-                    follow_on=team_innings.follow_on,
+                CricinfoInnings.model_validate(
+                    {
+                        "number": i,
+                        "team": team,
+                        "batting_team_name": team.display_name,
+                        "batting_score": team_innings.runs,
+                        "wickets": team_innings.wickets,
+                        "overs": team_innings.overs,
+                        "innings": team_innings,
+                        "declared": team_innings.declared,
+                        "follow_on": team_innings.follow_on,
+                    }
                 )
             )
         innings_by_number = {i.number: i for i in innings}
@@ -140,22 +142,26 @@ class CricinfoScorecard(Scorecard):
                 continue
 
             if player_innings.is_batting_innings:
-                bat = CricinfoBattingInnings(
-                    player=player.athlete,
-                    display_name=player.athlete.display_name,
-                    player_id=player.athlete.id,
-                    captain=player.captain,
-                    keeper=player.keeper,
-                    player_innings=player_innings,
-                    absent=player_innings.absent,
-                    retired_hurt=player_innings.retired_hurt,
+                bat = CricinfoBattingInnings.model_validate(
+                    {
+                        "player": player.athlete,
+                        "display_name": player.athlete.display_name,
+                        "player_id": player.athlete.id,
+                        "captain": player.captain,
+                        "keeper": player.keeper,
+                        "player_innings": player_innings,
+                        "absent": player_innings.absent,
+                        "retired_hurt": player_innings.retired_hurt,
+                    }
                 )
                 team_innings.batters.append(bat)
             elif player_innings.bowled:
-                bowl = CricinfoBowlingInnings(
-                    player=player.athlete,
-                    display_name=player.athlete.display_name,
-                    player_id=player.athlete.id,
-                    player_innings=player_innings,
+                bowl = CricinfoBowlingInnings.model_validate(
+                    {
+                        "player": player.athlete,
+                        "display_name": player.athlete.display_name,
+                        "player_id": player.athlete.id,
+                        "player_innings": player_innings,
+                    }
                 )
                 team_innings.bowlers.append(bowl)

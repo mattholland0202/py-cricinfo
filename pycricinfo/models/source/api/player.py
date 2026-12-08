@@ -20,7 +20,7 @@ class Player(Athlete):
     date_of_death: str | None = Field(default=None)
     active: bool
     gender: str
-    position: Position
+    position: Position | None
     country: int
     relations: list[PlayerRelation]
     major_teams: list[RefMixin]

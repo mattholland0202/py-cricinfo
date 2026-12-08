@@ -65,9 +65,9 @@ async def get_player_career(
         if owned_session:
             await session.close()
 
-    batting_rows = _parse_career_summary_rows(str(batting_html), CareerBattingRow)
-    bowling_rows = _parse_career_summary_rows(str(bowling_html), CareerBowlingRow)
-    fielding_rows = _parse_career_summary_rows(str(fielding_html), CareerFieldingRow)
+    batting_rows = _parse_career_summary_rows(batting_html, CareerBattingRow)
+    bowling_rows = _parse_career_summary_rows(bowling_html, CareerBowlingRow)
+    fielding_rows = _parse_career_summary_rows(fielding_html, CareerFieldingRow)
 
     return Career(batting=batting_rows, bowling=bowling_rows, fielding=fielding_rows)
 
@@ -99,7 +99,7 @@ async def _fetch_stats_page(player_id: int, stat_type: str, session: aiohttp.Cli
     )
 
 
-def _parse_career_summary_rows(html: str, row_model: type[CareerStatsBaseModel]) -> list[CareerStatsBaseModel]:
+def _parse_career_summary_rows[R: CareerStatsBaseModel](html: str, row_model: type[R]) -> list[R]:
     """
     Parse career rows from a Statsguru page into a typed list of models.
 
@@ -111,19 +111,19 @@ def _parse_career_summary_rows(html: str, row_model: type[CareerStatsBaseModel])
     ----------
     html : str
         HTML content for the relevant Statsguru player stats page.
-    row_model : Type[CareerStatsBaseModel]
+    row_model : type[R]
         Model class to instantiate for each row.
 
     Returns
     -------
-    list[CareerStatsBaseModel]
+    list[R]
         Parsed career rows for one or more international formats.
     """
     try:
         rows = _extract_career_summary_rows(html)
     except Exception:  # noqa: BLE001 - an unexpected page layout falls back to the Career averages table below
         rows = []
-    result: list[CareerStatsBaseModel] = []
+    result: list[R] = []
 
     for format_name, cells, headers in rows:
         if all((c.strip() == "-" or c.strip() == "") for c in cells):

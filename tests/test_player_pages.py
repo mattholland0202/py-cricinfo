@@ -65,8 +65,12 @@ def _read(path: str) -> str:
     return Path(path).read_text(encoding="utf-8")
 
 
+def _case_id(case: dict) -> str:
+    return case["name"]
+
+
 # Batting tests
-@pytest.mark.parametrize("case", PLAYER_CASES, ids=[c["name"] for c in PLAYER_CASES])
+@pytest.mark.parametrize("case", PLAYER_CASES, ids=_case_id)
 def test_parse_stats_batting_career_summary(case: dict) -> None:
     """Test that batting rows are parsed for exactly the formats the Player has played, with the right values."""
     rows = _parse_career_summary_rows(_read(case["batting"]), CareerBattingRow)
@@ -83,7 +87,7 @@ def test_parse_stats_batting_career_summary(case: dict) -> None:
 
 
 # Bowling tests (structure only, as expected values are not provided)
-@pytest.mark.parametrize("case", PLAYER_CASES, ids=[c["name"] for c in PLAYER_CASES])
+@pytest.mark.parametrize("case", PLAYER_CASES, ids=_case_id)
 def test_parse_stats_bowling_career_summary(case: dict) -> None:
     """Test that bowling pages parse into bowling rows."""
     if not case["bowling"]:
@@ -93,7 +97,7 @@ def test_parse_stats_bowling_career_summary(case: dict) -> None:
 
 
 # Fielding tests (structure only, as expected values are not provided)
-@pytest.mark.parametrize("case", PLAYER_CASES, ids=[c["name"] for c in PLAYER_CASES])
+@pytest.mark.parametrize("case", PLAYER_CASES, ids=_case_id)
 def test_parse_stats_fielding_career_summary(case: dict) -> None:
     """Test that fielding pages parse into fielding rows."""
     if not case["fielding"]:

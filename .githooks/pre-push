@@ -16,6 +16,14 @@ if [ $? -ne 0 ]; then
     exit 1
 fi
 
+echo "Running ty type check..."
+uv run ty check
+
+if [ $? -ne 0 ]; then
+    echo "Type check failed. Push blocked."
+    exit 1
+fi
+
 echo "Running tests before push..."
 uv run pytest tests/
 

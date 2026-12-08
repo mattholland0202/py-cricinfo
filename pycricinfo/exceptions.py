@@ -6,9 +6,9 @@ class CricinfoAPIException(Exception):  # noqa: N818 - renaming would break code
 
     status_code: int
     route: str
-    content: dict | None = None
+    content: dict | str | None = None
 
-    def __init__(self, status_code: int, route: str, content: dict | None) -> None:
+    def __init__(self, status_code: int, route: str, content: dict | str | None) -> None:
         self.status_code = status_code
         self.route = route
         self.content = content

@@ -10,10 +10,10 @@ from pydantic_settings import BaseSettings
 class BaseRoute(Enum):
     """The host a request is made to, which determines the base URL and whether the response is JSON or HTML."""
 
-    core: str = auto()
-    site: str = auto()
-    page: str = auto()
-    stats: str = auto()
+    core = auto()
+    site = auto()
+    page = auto()
+    stats = auto()
 
 
 class CoreAPIRoutes(BaseModel):
@@ -67,8 +67,8 @@ class Settings(BaseSettings):
 
     core_base_route_v2: str = "http://core.espnuk.org/v2/sports/cricket/"
     site_base_route_v2: str = "http://site.api.espn.com/apis/site/v2/sports/cricket/"
-    cricinfo_base_route: str = "https://www.espncricinfo.com/"
-    stats_base_route: str = "https://stats.espncricinfo.com/"
+    cricinfo_base_route: str = "https://www.cricinfo.com/"
+    stats_base_route: str = "https://stats.cricinfo.com/"
 
     routes: CoreAPIRoutes = CoreAPIRoutes()
     page_routes: PageRoutes = PageRoutes()

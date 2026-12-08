@@ -4,21 +4,18 @@ import asyncio
 import json
 import logging
 import uuid
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Mapping
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from http import HTTPStatus
 from pathlib import Path
+from typing import Literal, overload
 from urllib.parse import urljoin, urlparse
 
 import aiohttp
 import yarl
+from curl_cffi import requests as curl_requests
 from pydantic import BaseModel, ValidationError
-
-try:
-    from curl_cffi import requests as curl_requests
-except ImportError:  # pragma: no cover - optional at runtime in some environments
-    curl_requests = None
 
 from pycricinfo.config import BaseRoute, get_settings
 from pycricinfo.exceptions import CricinfoAPIException
@@ -41,7 +38,7 @@ _COMMON_BROWSER_HEADERS = {
 async def get_and_parse[T: BaseModel](  # noqa: PLR0913 - each argument is an independent request option
     route: str,
     type_to_parse: type[T],
-    params: dict | None = None,
+    params: Mapping[str, str | int] | None = None,
     *,
     null_out_empty_dicts: bool = False,
     base_route: BaseRoute = BaseRoute.core,
@@ -56,7 +53,7 @@ async def get_and_parse[T: BaseModel](  # noqa: PLR0913 - each argument is an in
         The route template to call
     type_to_parse : Type[T]
         The source model type to attempt to parse the response into
-    params : dict, optional
+    params : Mapping[str, str | int], optional
         Any parameters to fill in into the route, in a dictionary of key-value pairs, by default None
     null_out_empty_dicts : bool, optional
         Whether to replace any dictionaries that contain only None values with None, by default False
@@ -84,9 +81,33 @@ async def get_and_parse[T: BaseModel](  # noqa: PLR0913 - each argument is an in
         raise
 
 
+@overload
+async def get_request(
+    route: str,
+    params: Mapping[str, str | int] | None = None,
+    base_route: Literal[BaseRoute.core, BaseRoute.site] = BaseRoute.core,
+    *,
+    response_output_sub_folder: str | None = None,
+    warm_session: bool = False,
+    session: aiohttp.ClientSession | None = None,
+) -> dict: ...
+
+
+@overload
+async def get_request(
+    route: str,
+    params: Mapping[str, str | int] | None = None,
+    *,
+    base_route: Literal[BaseRoute.page, BaseRoute.stats],
+    response_output_sub_folder: str | None = None,
+    warm_session: bool = False,
+    session: aiohttp.ClientSession | None = None,
+) -> str: ...
+
+
 async def get_request(  # noqa: PLR0913 - each argument is an independent request option
     route: str,
-    params: dict[str, str] | None = None,
+    params: Mapping[str, str | int] | None = None,
     base_route: BaseRoute = BaseRoute.core,
     *,
     response_output_sub_folder: str | None = None,
@@ -100,7 +121,7 @@ async def get_request(  # noqa: PLR0913 - each argument is an independent reques
     ----------
     route : str
         The route template to call
-    params : dict[str, str], optional
+    params : Mapping[str, str | int], optional
         Any parameters to fill in into the route, in a dictionary of key-value pairs, by default None
     base_route: BaseRoute, optional
         The base route to use for the API call, by default BaseRoute.core
@@ -117,10 +138,10 @@ async def get_request(  # noqa: PLR0913 - each argument is an independent reques
     Returns
     -------
     dict | str
-        The JSON content or HTML text of the response
+        The JSON content of the response for API routes, or the HTML text for page routes
     """
     request_id = str(uuid.uuid4())
-    response_logging_extras = {
+    response_logging_extras: dict[str, str | int] = {
         "cricket_stats.request_id": request_id,
         "cricket_stats.request_route_template": route,
     }
@@ -144,21 +165,23 @@ async def get_request(  # noqa: PLR0913 - each argument is an independent reques
         response = await _get_following_redirects(request_session, yarl.URL(full_route, encoded=True), headers)
         async with response:
             if is_page:
-                output, response_status = await _read_page_response(
+                page_output, response_status = await _read_page_response(
                     response, full_route, referer, headers["Origin"], response_logging_extras
                 )
             else:
-                output, response_status = await _read_api_response(response)
+                api_output, response_status = await _read_api_response(response)
 
     response_logging_extras["cricket_stats.response_code"] = response_status
 
+    output: dict | str
     if is_page:
         logger.debug(json.dumps(f"Page fetched from: {full_route}"), extra=response_logging_extras)
-        output_for_file = output
+        output = output_for_file = page_output
         response_output_file_extension = "html"
     else:
-        logger.debug(json.dumps(output, indent=4), extra=response_logging_extras)
-        output_for_file = json.dumps(output, indent=4)
+        logger.debug(json.dumps(api_output, indent=4), extra=response_logging_extras)
+        output = api_output
+        output_for_file = json.dumps(api_output, indent=4)
         response_output_file_extension = "json"
 
     _output_response_to_file(output_for_file, route, response_output_sub_folder, response_output_file_extension)
@@ -225,7 +248,11 @@ async def _session_scope(session: aiohttp.ClientSession | None) -> AsyncGenerato
 
 
 async def _read_page_response(
-    response: aiohttp.ClientResponse, full_route: str, referer: str, origin: str, logging_extras: dict[str, str]
+    response: aiohttp.ClientResponse,
+    full_route: str,
+    referer: str,
+    origin: str,
+    logging_extras: dict[str, str | int],
 ) -> tuple[str, int]:
     """
     Read an HTML page response, retrying with browser TLS impersonation if blocked by bot protection.
@@ -240,7 +267,7 @@ async def _read_page_response(
         The referer header value, used for the retry
     origin : str
         The origin header value, used for the retry
-    logging_extras : dict[str, str]
+    logging_extras : dict[str, str | int]
         Logging extras for the request. The transport fallback and block reason are added to it when they apply
 
     Returns
@@ -294,7 +321,7 @@ async def _read_api_response(response: aiohttp.ClientResponse) -> tuple[dict | s
         return await response.text(), response.status
 
 
-def _format_route(route: str, params: dict[str, str] | None = None) -> str:
+def _format_route(route: str, params: Mapping[str, str | int] | None = None) -> str:
     """
     Format the route with the provided parameters.
 
@@ -302,7 +329,7 @@ def _format_route(route: str, params: dict[str, str] | None = None) -> str:
     ----------
     route : str
         The route template to format
-    params : dict[str, str]
+    params : Mapping[str, str | int]
         The parameters to fill in into the route
 
     Returns
@@ -382,9 +409,6 @@ async def _retry_with_browser_tls(full_route: str, referer: str, origin: str) ->
     This addresses environments where server egress IP/TLS fingerprints are
     blocked by WAF rules for some endpoints.
     """
-    if curl_requests is None:
-        return None
-
     fallback_headers = {
         "Referer": referer,
         "Origin": origin,
@@ -506,7 +530,7 @@ async def _get_following_redirects(
     raise aiohttp.TooManyRedirects(history[0].request_info, tuple(history))
 
 
-def _output_response_to_file(response: str, route: str, sub_folder: str, file_extension: str) -> None:
+def _output_response_to_file(response: str, route: str, sub_folder: str | None, file_extension: str) -> None:
     """
     Output the content of the response to a file.
 

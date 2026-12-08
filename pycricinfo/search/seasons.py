@@ -1,10 +1,10 @@
 """Scrape a season's listing page for the series in that season, grouped by match type."""
 
 import re
+from collections.abc import Iterable
 from urllib.parse import quote
 
-from bs4 import BeautifulSoup
-from bs4._typing import _OneElement, _QueryResults
+from bs4 import BeautifulSoup, Tag
 
 from pycricinfo.api_helper import get_request
 from pycricinfo.config import BaseRoute, get_settings
@@ -72,7 +72,7 @@ def parse_season_html(content: str) -> list[MatchTypeWithSeries]:
     return match_types
 
 
-def _process_match_type_page_section(section: _OneElement) -> MatchTypeWithSeries | None:
+def _process_match_type_page_section(section: Tag) -> MatchTypeWithSeries | None:
     """
     Parse a section of the season page for one type of match.
 
@@ -81,7 +81,7 @@ def _process_match_type_page_section(section: _OneElement) -> MatchTypeWithSerie
 
     Parameters
     ----------
-    section : _OneElement
+    section : Tag
         The section of the series page for this match type
 
     Returns
@@ -98,7 +98,7 @@ def _process_match_type_page_section(section: _OneElement) -> MatchTypeWithSerie
 
     next_section = section.find_next_sibling("section", class_="series-summary-wrap")
 
-    if next_section:
+    if isinstance(next_section, Tag):
         series_blocks = next_section.find_all("section", class_="series-summary-block collapsed")
 
         series = _process_series_blocks(series_blocks)
@@ -106,7 +106,7 @@ def _process_match_type_page_section(section: _OneElement) -> MatchTypeWithSerie
     return match_type
 
 
-def _process_series_blocks(series_blocks: list[_QueryResults]) -> list[MatchSeries]:
+def _process_series_blocks(series_blocks: Iterable[Tag]) -> list[MatchSeries]:
     """
     Process all sections matched by BeautifulSoup which have the classes representing series within a match type.
 
@@ -114,7 +114,7 @@ def _process_series_blocks(series_blocks: list[_QueryResults]) -> list[MatchSeri
 
     Parameters
     ----------
-    series_blocks : list[_QueryResults]
+    series_blocks : Iterable[Tag]
         A list of blocks of data representing series in the match type
 
     Returns
@@ -124,21 +124,18 @@ def _process_series_blocks(series_blocks: list[_QueryResults]) -> list[MatchSeri
     """
     series_for_type = []
     for block in series_blocks:
-        if "data-series-id" not in block.attrs:
+        data_series_id = block.get("data-series-id")
+        summary_url = block.get("data-summary-url")
+        if not isinstance(data_series_id, str) or not isinstance(summary_url, str):
             continue
 
-        data_series_id = block["data-series-id"]
-
         series_link = block.find("a")
-        if series_link:
-            title = series_link.contents[0]
+        if isinstance(series_link, Tag):
+            title = str(series_link.contents[0])
             title = re.sub(r"\\", "", title)
             title = re.sub(r"\s{2,}|\n|\r", " ", title).strip()
 
-            data_series_id = block.get("data-series-id")
-            summary_url = block.get("data-summary-url")
-
-            link = series_link.get("href", "")
+            link = str(series_link.get("href", ""))
 
             series_id_regex_match = re.search(r"/series/[^/]+-(\d+)/", link)
             if not series_id_regex_match:

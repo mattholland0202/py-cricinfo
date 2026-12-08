@@ -96,7 +96,7 @@ def _print_scorecard_from_match(
     match: Match, *, include_batting_minutes: bool = True, include_bowling_dots: bool = False
 ) -> None:
     try:
-        sc = CricinfoScorecard(match=match)
+        sc = CricinfoScorecard.model_validate({"match": match})
         sc.show(include_batting_minutes=include_batting_minutes, include_bowling_dots=include_bowling_dots)
     except ValidationError as validation_error:
         print(validation_error.errors())

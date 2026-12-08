@@ -1,6 +1,7 @@
 """Output models for innings, and the batting and bowling rows within them, built from the source models."""
 
 from abc import ABC, abstractmethod
+from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 from prettytable import PrettyTable
@@ -41,7 +42,7 @@ class InningsStatsLookupMixin(BaseModel, ABC):
         dict
             The input data dictionary, with new keys added
         """
-        innings: BaseInningsDetails = data.get("innings") or data.get("player_innings")
+        innings: BaseInningsDetails | None = data.get("innings") or data.get("player_innings")
         if not innings:
             return data
 
@@ -67,13 +68,13 @@ class PlayerInningsCommon(BaseModel, ABC):
     )
     player_id: str | int = Field(description="The unique identifier for the player in this innings")
 
-    def colour_row(self, row_items: list[str], colour: str) -> list[str]:
+    def colour_row(self, row_items: Sequence[object], colour: str) -> list[str]:
         """
         Change the colour of a row in a PrettyTable.
 
         Parameters
         ----------
-        row_items : list[str]
+        row_items : Sequence[object]
             Each cell in the row to be coloured.
         colour : str
             The ANSI escape code for the desired colour.
@@ -145,7 +146,7 @@ class BattingInnings(PlayerInningsCommon):
         **kwargs : bool
             include_batting_minutes: whether to add the minutes batted
         """
-        row_data = [
+        row_data: list[str | float | None] = [
             self.player_display,
             self.dismissal_text,
         ]
@@ -342,7 +343,7 @@ class Innings(BaseModel, HeaderlessTableMixin):
     def _print_player_innings_table(
         self,
         field_names: list[str],
-        items: list[PlayerInningsCommon],
+        items: Sequence[PlayerInningsCommon],
         field_names_to_left_align: list[str] | None = None,
         **kwargs: bool,
     ) -> None:
@@ -353,7 +354,7 @@ class Innings(BaseModel, HeaderlessTableMixin):
         ----------
         field_names : list[str]
             The names of the fields to be displayed in the table.
-        items : list[PlayerInningsCommon]
+        items : Sequence[PlayerInningsCommon]
             The list of player innings items to be added to the table.
         field_names_to_left_align : list[str], optional
             Which fields in the table to align to the left (rather than the usual centre), by default None

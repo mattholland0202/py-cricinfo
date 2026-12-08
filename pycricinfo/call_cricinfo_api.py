@@ -178,7 +178,7 @@ async def get_scorecard(
         A scorecard object containing match details and scores.
     """
     match = await get_match(series_id, match_id, session=session)
-    return CricinfoScorecard(match=match)
+    return CricinfoScorecard.model_validate({"match": match})
 
 
 async def get_play_by_play(

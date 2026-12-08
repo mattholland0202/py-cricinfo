@@ -4,11 +4,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0]
+### Added
+- Type checking with [ty](https://docs.astral.sh/ty/), run in CI and the pre-push hook
+
+### Changed
+- `get_request` is typed to return a `dict` for API routes and a `str` for page routes, and accepts `int` route
+  parameters
+- `CricinfoAPIException.content` can be a `str`, for non-JSON error responses
+- `Player.position` can be `None`, matching `Athlete.position`
+- Switch to `cricinfo.com` domain, from the old `espncricinfo.com`
+
+### Fixed
+- Season page parsing skips a series block without a `data-series-id` or `data-summary-url`, rather than failing
+  validation
+
 ## [1.1.0]
 ### Added
 - Missing response model on the API route to get a Team for a Match
 
-### Changed
+### Changed
 - Update GitHub Actions and Dockerfile to newer versions of libraries
 - Enable all Ruff lint rules, and fix the code to pass them. Mostly lots of missing or poorly formatted docstrings.
 - Type hints use `X | None` instead of `Optional[X]`

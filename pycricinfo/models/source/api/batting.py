@@ -86,7 +86,7 @@ class BattingDetails(CCBaseModel):
     @property
     def dismissal_text(self) -> str | None:
         """How the batter was dismissed, with the wicketkeeper's dagger symbol shown as a cross."""
-        return self.out_details and self.out_details.short_text.replace("&dagger;", "\u271d").strip()
+        return self.out_details.short_text.replace("&dagger;", "\u271d").strip() if self.out_details else None
 
     @model_validator(mode="before")
     @classmethod

@@ -13,11 +13,12 @@ uv sync --all-extras --dev          # install everything, including the optional
 uv run pytest tests/                # run tests (offline, against fixtures in tests/test_files)
 uv run ruff check .                 # lint
 uv run ruff format .                # format
-git config core.hooksPath .githooks # enable the pre-push hook (ruff check + pytest)
+uv run ty check                     # type check
+git config core.hooksPath .githooks # enable the pre-push hook (ruff check, ruff format check, ty check + pytest)
 ```
 
-CI (`.github/workflows/python-publish.yml`) runs `uv sync --locked`, `ruff check` and `pytest`, so `uv.lock` must be
-kept in sync with `pyproject.toml`. Run `uv lock` after changing dependencies.
+CI (`.github/workflows/python-publish.yml`) runs `uv sync --locked`, `ruff check`, `ruff format --check`, `ty check` and
+`pytest`, so `uv.lock` must be kept in sync with `pyproject.toml`. Run `uv lock` after changing dependencies.
 
 ## Code style
 
@@ -28,6 +29,9 @@ kept in sync with `pyproject.toml`. Run `uv lock` after changing dependencies.
 - Docstrings use the numpy format (`Parameters`, `Returns`, `Raises` sections with `----------` underlines). Public
   functions and model validators are expected to have them.
 - Type hints are used throughout. Fields that default to `None` must be typed `X | None`, not `Optional[X]`.
+- `ty check` must pass. It doesn't understand `aenum` enums (members are seen as their tuple values) or that a
+  `model_validator(mode="before")` fills in required fields, so build those models with `Model.model_validate({...})`
+  rather than keyword arguments.
 - Public functions that make HTTP requests are `async` and accept an optional `session: aiohttp.ClientSession`. If
   none is passed, they create and close their own. Keep this pattern for new fetch functions.
 
@@ -63,8 +67,8 @@ tests/
 - `BaseRoute` selects the host:
   - `core`: `core.espnuk.org/v2/sports/cricket/` (JSON)
   - `site`: `site.api.espn.com/apis/site/v2/sports/cricket/` (JSON; match summary and play-by-play)
-  - `page`: `www.espncricinfo.com` (HTML)
-  - `stats`: `stats.espncricinfo.com` (HTML; Statsguru)
+  - `page`: `www.cricinfo.com` (HTML)
+  - `stats`: `stats.cricinfo.com` (HTML; Statsguru)
 - HTML routes (`page`, `stats`) detect Akamai bot-protection pages. When blocked, they retry once with `curl_cffi`
   impersonating a Firefox TLS fingerprint. The impersonation target should stay consistent with the User-Agent in
   `PageHeaders` (`config.py`).
