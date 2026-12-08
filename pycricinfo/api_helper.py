@@ -18,7 +18,7 @@ from curl_cffi import requests as curl_requests
 from pydantic import BaseModel, ValidationError
 
 from pycricinfo.config import BaseRoute, get_settings
-from pycricinfo.exceptions import CricinfoAPIException
+from pycricinfo.exceptions import exception_for_status
 from pycricinfo.utils import replace_empty_objects_with_null
 
 logger = logging.getLogger("cricinfo")
@@ -139,6 +139,15 @@ async def get_request(  # noqa: PLR0913 - each argument is an independent reques
     -------
     dict | str
         The JSON content of the response for API routes, or the HTML text for page routes
+
+    Raises
+    ------
+    CricinfoRateLimitedException
+        If the response has status 429
+    CricinfoBlockedException
+        If the response has status 403, or is a bot-protection page
+    CricinfoAPIException
+        If the response has any other status code than 200
     """
     request_id = str(uuid.uuid4())
     response_logging_extras: dict[str, str | int] = {
@@ -193,7 +202,7 @@ async def get_request(  # noqa: PLR0913 - each argument is an independent reques
             full_route,
             extra=response_logging_extras,
         )
-        raise CricinfoAPIException(status_code=response_status, route=full_route, content=output)
+        raise exception_for_status(status_code=response_status, route=full_route, content=output)
 
     return output
 

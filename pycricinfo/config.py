@@ -58,7 +58,7 @@ class PageRoutes(BaseModel):
 class PageHeaders(BaseModel):
     """Browser headers sent with requests, so that they resemble a real browser."""
 
-    user_agent: str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:157.0) Gecko/20100101 Firefox/157.0"
+    user_agent: str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:162.0) Gecko/20100101 Firefox/162.0"
     accept: str = "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
 
 

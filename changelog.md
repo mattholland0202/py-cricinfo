@@ -4,6 +4,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+### Added
+- `CricinfoRateLimitedException` (HTTP 429) and `CricinfoBlockedException` (HTTP 403, or a bot-protection page),
+  raised when Cricinfo refuses a request. Both subclass `CricinfoAPIException`, so existing handlers still catch them.
+  They are exported from the `pycricinfo` package along with `CricinfoAPIException`
+
+### Changed
+- `get_player_career` fetches the batting, bowling and fielding pages one at a time instead of concurrently, and stops
+  at the first page that fails
+- Page requests send a Firefox 162 User-Agent, and `curl-cffi` requires at least 0.17.0 for its newer Firefox TLS
+  fingerprints
+- Update dependencies to their latest versions, and uv and `setup-uv` in the GitHub Actions workflows
+
 ## [1.2.0]
 ### Added
 - Type checking with [ty](https://docs.astral.sh/ty/), run in CI and the pre-push hook

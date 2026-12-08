@@ -72,8 +72,10 @@ tests/
 - HTML routes (`page`, `stats`) detect Akamai bot-protection pages. When blocked, they retry once with `curl_cffi`
   impersonating a Firefox TLS fingerprint. The impersonation target should stay consistent with the User-Agent in
   `PageHeaders` (`config.py`).
-- Any non-200 status raises `CricinfoAPIException`. The FastAPI app turns it into a JSON response with that status
-  code.
+- Any non-200 status raises `CricinfoAPIException`, or its subclasses `CricinfoRateLimitedException` for 429 and
+  `CricinfoBlockedException` for 403 or a bot-protection page (see `exception_for_status` in `exceptions.py`).
+  The FastAPI app turns any of them into a JSON response with that status code. Don't add new ways round bot
+  protection: callers back off when they see these.
 - **Side effect:** `get_request` writes every response to `responses/<sub_folder>/<YYYYMMDD>/` (configurable via
   `api_response_output_folder`). That folder is gitignored. Never commit it.
 

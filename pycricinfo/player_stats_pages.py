@@ -1,6 +1,5 @@
 """Scrape a Player's career batting, bowling and fielding statistics from Statsguru (men's players only)."""
 
-import asyncio
 import re
 
 import aiohttp
@@ -35,7 +34,7 @@ async def get_player_career(
     """
     Fetch and parse a player's international career stats from the Statsguru pages.
 
-    Fetches batting, bowling, and fielding pages concurrently and returns a single Career object containing
+    Fetches the batting, bowling, and fielding pages one at a time and returns a single Career object containing
     parsed batting, bowling, and fielding rows entries for Tests, ODIs, and T20Is.
 
     Parameters
@@ -56,11 +55,11 @@ async def get_player_career(
 
     try:
         # TODO: This only works for male players, there's no collective "all international formats" page for women
-        batting_html, bowling_html, fielding_html = await asyncio.gather(
-            _fetch_stats_page(player_id, "batting", session),
-            _fetch_stats_page(player_id, "bowling", session),
-            _fetch_stats_page(player_id, "fielding", session),
-        )
+        # Fetched in turn rather than concurrently, to avoid bursts of requests that trigger rate limiting, and so a
+        # refused request stops the remaining pages being requested
+        batting_html = await _fetch_stats_page(player_id, "batting", session)
+        bowling_html = await _fetch_stats_page(player_id, "bowling", session)
+        fielding_html = await _fetch_stats_page(player_id, "fielding", session)
     finally:
         if owned_session:
             await session.close()
